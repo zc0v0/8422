@@ -2,6 +2,7 @@ import pygame
 import sys
 from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT, BLOCK_SIZE, BOARD_OFFSET_X, BOARD_OFFSET_Y,
+    PREVIEW_OFFSET_X, PREVIEW_OFFSET_Y, PREVIEW_BLOCK_SIZE,
     WHITE, BLACK, GRAY, DARK_GRAY, LIGHT_GRAY, RED,
     FPS, INITIAL_SPEED, SPEED_INCREASE, MIN_SPEED,
     SCORE_SINGLE, SCORE_DOUBLE, SCORE_TRIPLE, SCORE_TETRIS,
@@ -22,6 +23,7 @@ class Game:
         
         self.board = Board()
         self.current_piece = Tetromino()
+        self.next_piece = Tetromino()
         
         self.score = 0
         self.level = 1
@@ -75,12 +77,6 @@ class Game:
                     rotated_shape = self.current_piece.get_rotated_shape()
                     if self.board.is_valid_shape_position(rotated_shape, self.current_piece.x, self.current_piece.y):
                         self.current_piece.rotate_clockwise()
-                    else:
-                        for offset in [-1, 1, -2, 2]:
-                            if self.board.is_valid_shape_position(rotated_shape, self.current_piece.x + offset, self.current_piece.y):
-                                self.current_piece.x += offset
-                                self.current_piece.rotate_clockwise()
-                                break
                 
                 elif event.key == pygame.K_SPACE:
                     self.hard_drop()
@@ -117,7 +113,8 @@ class Game:
                 self.level = new_level
                 self.fall_speed = max(MIN_SPEED, INITIAL_SPEED - (self.level - 1) * SPEED_INCREASE)
         
-        self.current_piece = Tetromino()
+        self.current_piece = self.next_piece
+        self.next_piece = Tetromino()
         
         if not self.board.is_valid_position(self.current_piece):
             self.game_over = True
@@ -160,14 +157,39 @@ class Game:
                     screen_y = BOARD_OFFSET_Y + y * BLOCK_SIZE
                     self.draw_block(self.screen, screen_x, screen_y, self.current_piece.color)
     
-    def draw_info(self):
-        score_text = self.font.render(f"SCORE: {self.score}", True, WHITE)
-        level_text = self.font.render(f"LEVEL: {self.level}", True, WHITE)
-        lines_text = self.font.render(f"LINES: {self.lines_cleared}", True, WHITE)
+    def draw_next_piece(self):
+        preview_title = self.font.render("NEXT", True, WHITE)
+        self.screen.blit(preview_title, (PREVIEW_OFFSET_X, PREVIEW_OFFSET_Y - 30))
         
-        self.screen.blit(score_text, (20, 20))
-        self.screen.blit(level_text, (20, 60))
-        self.screen.blit(lines_text, (20, 100))
+        preview_width = len(self.next_piece.shape[0])
+        preview_height = len(self.next_piece.shape)
+        preview_x = PREVIEW_OFFSET_X + (100 - preview_width * PREVIEW_BLOCK_SIZE) // 2
+        preview_y = PREVIEW_OFFSET_Y + (80 - preview_height * PREVIEW_BLOCK_SIZE) // 2
+        
+        for row_idx, row in enumerate(self.next_piece.shape):
+            for col_idx, cell in enumerate(row):
+                if cell == 1:
+                    x = preview_x + col_idx * PREVIEW_BLOCK_SIZE
+                    y = preview_y + row_idx * PREVIEW_BLOCK_SIZE
+                    self.draw_block(self.screen, x, y, self.next_piece.color, PREVIEW_BLOCK_SIZE)
+    
+    def draw_info(self):
+        info_x = PREVIEW_OFFSET_X
+        
+        score_text = self.font.render(f"SCORE", True, WHITE)
+        score_value = self.font.render(f"{self.score}", True, WHITE)
+        self.screen.blit(score_text, (info_x, 200))
+        self.screen.blit(score_value, (info_x, 230))
+        
+        level_text = self.font.render(f"LEVEL", True, WHITE)
+        level_value = self.font.render(f"{self.level}", True, WHITE)
+        self.screen.blit(level_text, (info_x, 290))
+        self.screen.blit(level_value, (info_x, 320))
+        
+        lines_text = self.font.render(f"LINES", True, WHITE)
+        lines_value = self.font.render(f"{self.lines_cleared}", True, WHITE)
+        self.screen.blit(lines_text, (info_x, 380))
+        self.screen.blit(lines_value, (info_x, 410))
     
     def draw_game_over(self):
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -204,6 +226,7 @@ class Game:
     def reset_game(self):
         self.board.reset()
         self.current_piece = Tetromino()
+        self.next_piece = Tetromino()
         self.score = 0
         self.level = 1
         self.lines_cleared = 0
@@ -224,6 +247,7 @@ class Game:
         pygame.draw.rect(self.screen, GRAY, border_rect, 3)
         
         self.draw_board()
+        self.draw_next_piece()
         self.draw_info()
         
         if self.paused:
