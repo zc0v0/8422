@@ -2,8 +2,7 @@ import pygame
 import sys
 from settings import (
     SCREEN_WIDTH, SCREEN_HEIGHT, BLOCK_SIZE, BOARD_OFFSET_X, BOARD_OFFSET_Y,
-    PREVIEW_OFFSET_X, PREVIEW_OFFSET_Y, PREVIEW_SIZE,
-    WHITE, BLACK, GRAY, DARK_GRAY, LIGHT_GRAY,
+    WHITE, BLACK, GRAY, DARK_GRAY, LIGHT_GRAY, RED,
     FPS, INITIAL_SPEED, SPEED_INCREASE, MIN_SPEED,
     SCORE_SINGLE, SCORE_DOUBLE, SCORE_TRIPLE, SCORE_TETRIS,
     SCORE_SOFT_DROP, SCORE_HARD_DROP, LEVEL_UP_SCORE
@@ -23,7 +22,6 @@ class Game:
         
         self.board = Board()
         self.current_piece = Tetromino()
-        self.next_piece = Tetromino()
         
         self.score = 0
         self.level = 1
@@ -119,8 +117,7 @@ class Game:
                 self.level = new_level
                 self.fall_speed = max(MIN_SPEED, INITIAL_SPEED - (self.level - 1) * SPEED_INCREASE)
         
-        self.current_piece = self.next_piece
-        self.next_piece = Tetromino()
+        self.current_piece = Tetromino()
         
         if not self.board.is_valid_position(self.current_piece):
             self.game_over = True
@@ -162,21 +159,6 @@ class Game:
                     screen_x = BOARD_OFFSET_X + x * BLOCK_SIZE
                     screen_y = BOARD_OFFSET_Y + y * BLOCK_SIZE
                     self.draw_block(self.screen, screen_x, screen_y, self.current_piece.color)
-    
-    def draw_next_piece(self):
-        preview_title = self.font.render("NEXT", True, WHITE)
-        self.screen.blit(preview_title, (PREVIEW_OFFSET_X, PREVIEW_OFFSET_Y - 40))
-        
-        preview_size = BLOCK_SIZE * 0.8
-        preview_x = PREVIEW_OFFSET_X + (PREVIEW_SIZE * BLOCK_SIZE - self.next_piece.get_width() * preview_size) // 2
-        preview_y = PREVIEW_OFFSET_Y + (PREVIEW_SIZE * BLOCK_SIZE - self.next_piece.get_height() * preview_size) // 2
-        
-        for row_idx, row in enumerate(self.next_piece.shape):
-            for col_idx, cell in enumerate(row):
-                if cell == 1:
-                    x = preview_x + col_idx * preview_size
-                    y = preview_y + row_idx * preview_size
-                    self.draw_block(self.screen, x, y, self.next_piece.color, preview_size)
     
     def draw_info(self):
         score_text = self.font.render(f"SCORE: {self.score}", True, WHITE)
@@ -222,7 +204,6 @@ class Game:
     def reset_game(self):
         self.board.reset()
         self.current_piece = Tetromino()
-        self.next_piece = Tetromino()
         self.score = 0
         self.level = 1
         self.lines_cleared = 0
@@ -243,7 +224,6 @@ class Game:
         pygame.draw.rect(self.screen, GRAY, border_rect, 3)
         
         self.draw_board()
-        self.draw_next_piece()
         self.draw_info()
         
         if self.paused:
